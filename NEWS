@@ -1,6 +1,12 @@
 PHP                                                                        NEWS
 |||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
 
+Backported from 7.4.0
+
+- OPcache:
+  . Fixed overflow checks in range inference that the compiler could optimize
+    away, which made the optimizer hang. (Nikita)
+
 Backported from 8.2.36
 
 - CGI:
