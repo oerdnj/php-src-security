@@ -131,6 +131,9 @@ Backported from 8.2.31
     php_mb_check_encoding() via mb_ereg_search_init()). (CVE-2026-7259)
     (vi3tL0u1s)
 
+- OpenSSL:
+  . Fix compatibility issues with OpenSSL 4.0. (jordikroon, Remi)
+
 - PDO_Firebird:
   . Fixed GHSA-w476-322c-wpvm (SQL injection via NUL bytes in quoted strings).
     (CVE-2025-14179) (SakiTakamachi)
