@@ -132,6 +132,9 @@ Backported from 8.2.31
   . Fixed GHSA-7qg2-v9fj-4mwv (XSS within status endpoint). (CVE-2026-6735)
     (Jakub Zelenka)
 
+- OpenSSL:
+  . Fix compatibility issues with OpenSSL 4.0. (jordikroon, Remi)
+
 - SOAP:
   . Fixed GHSA-85c2-q967-79q5 (Stale SOAP_GLOBAL(ref_map) pointer with Apache
     Map). (CVE-2026-6722) (ilutov)
