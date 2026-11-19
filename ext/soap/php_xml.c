@@ -345,6 +345,9 @@ xmlNodePtr get_node_with_attribute_ex(xmlNodePtr node, char *name, char *name_ns
 			if (node==NULL) {
 				return NULL;
 			}
+		} else if (node->type != XML_ELEMENT_NODE) {
+			node = node->next;
+			continue;
 		}
 
 		attr = get_attribute_ex(node->properties, attribute, attr_ns);
