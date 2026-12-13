@@ -966,7 +966,7 @@ static const SSL_METHOD *php_select_crypto_method(long method_value, int is_clie
 				"SSLv2 support is not compiled into the OpenSSL library PHP is linked against");
 		return NULL;
 	} else if (method_value == STREAM_CRYPTO_METHOD_SSLv3) {
-#ifndef OPENSSL_NO_SSL3
+#if OPENSSL_VERSION_NUMBER < 0x40000000L && !defined(OPENSSL_NO_SSL3)
 		return is_client ? SSLv3_client_method() : SSLv3_server_method();
 #else
 		php_error_docref(NULL TSRMLS_CC, E_WARNING,
@@ -2436,7 +2436,7 @@ php_stream *php_openssl_ssl_socket_factory(const char *proto, size_t protolen,
 		php_error_docref(NULL TSRMLS_CC, E_WARNING, "SSLv2 support is not compiled into the OpenSSL library PHP is linked against");
 		return NULL;
 	} else if (strncmp(proto, "sslv3", protolen) == 0) {
-#ifdef OPENSSL_NO_SSL3
+#if OPENSSL_VERSION_NUMBER >= 0x40000000L || defined(OPENSSL_NO_SSL3)
 		php_error_docref(NULL TSRMLS_CC, E_WARNING, "SSLv3 support is not compiled into the OpenSSL library PHP is linked against");
 		return NULL;
 #else
