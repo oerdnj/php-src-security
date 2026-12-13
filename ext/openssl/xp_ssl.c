@@ -959,6 +959,22 @@ static int set_local_cert(SSL_CTX *ctx, php_stream *stream TSRMLS_DC) /* {{{ */
 }
 /* }}} */
 
+static int php_openssl_get_proto_version(long method_value) /* {{{ */
+{
+	switch (method_value) {
+		case STREAM_CRYPTO_METHOD_SSLv3:
+			return SSL3_VERSION;
+		case STREAM_CRYPTO_METHOD_TLSv1_0:
+			return TLS1_VERSION;
+		case STREAM_CRYPTO_METHOD_TLSv1_1:
+			return TLS1_1_VERSION;
+		case STREAM_CRYPTO_METHOD_TLSv1_2:
+		default:
+			return TLS1_2_VERSION;
+	}
+}
+/* }}} */
+
 static const SSL_METHOD *php_select_crypto_method(long method_value, int is_client TSRMLS_DC) /* {{{ */
 {
 	if (method_value == STREAM_CRYPTO_METHOD_SSLv2) {
@@ -967,17 +983,17 @@ static const SSL_METHOD *php_select_crypto_method(long method_value, int is_clie
 		return NULL;
 	} else if (method_value == STREAM_CRYPTO_METHOD_SSLv3) {
 #if OPENSSL_VERSION_NUMBER < 0x40000000L && !defined(OPENSSL_NO_SSL3)
-		return is_client ? SSLv3_client_method() : SSLv3_server_method();
+		return is_client ? TLS_client_method() : TLS_server_method();
 #else
 		php_error_docref(NULL TSRMLS_CC, E_WARNING,
 				"SSLv3 support is not compiled into the OpenSSL library PHP is linked against");
 		return NULL;
 #endif
 	} else if (method_value == STREAM_CRYPTO_METHOD_TLSv1_0) {
-		return is_client ? TLSv1_client_method() : TLSv1_server_method();
+		return is_client ? TLS_client_method() : TLS_server_method();
 	} else if (method_value == STREAM_CRYPTO_METHOD_TLSv1_1) {
 #if OPENSSL_VERSION_NUMBER >= 0x10001001L
-		return is_client ? TLSv1_1_client_method() : TLSv1_1_server_method();
+		return is_client ? TLS_client_method() : TLS_server_method();
 #else
 		php_error_docref(NULL TSRMLS_CC, E_WARNING,
 				"TLSv1.1 support is not compiled into the OpenSSL library PHP is linked against");
@@ -985,7 +1001,7 @@ static const SSL_METHOD *php_select_crypto_method(long method_value, int is_clie
 #endif
 	} else if (method_value == STREAM_CRYPTO_METHOD_TLSv1_2) {
 #if OPENSSL_VERSION_NUMBER >= 0x10001001L
-		return is_client ? TLSv1_2_client_method() : TLSv1_2_server_method();
+		return is_client ? TLS_client_method() : TLS_server_method();
 #else
 		php_error_docref(NULL TSRMLS_CC, E_WARNING,
 				"TLSv1.2 support is not compiled into the OpenSSL library PHP is linked against");
@@ -1505,6 +1521,19 @@ int php_openssl_setup_crypto(php_stream *stream,
 	if (sslsock->ctx == NULL) {
 		php_error_docref(NULL TSRMLS_CC, E_WARNING, "SSL context creation failure");
 		return FAILURE;
+	}
+
+	/* OpenSSL 4.0 has no fixed-version methods: pin the version instead */
+	if ((method_flags & (method_flags-1)) == 0) {
+		int version = php_openssl_get_proto_version(method_flags);
+
+		if (!SSL_CTX_set_min_proto_version(sslsock->ctx, version) ||
+				!SSL_CTX_set_max_proto_version(sslsock->ctx, version)) {
+			php_error_docref(NULL TSRMLS_CC, E_WARNING, "Failed to set the protocol version");
+			SSL_CTX_free(sslsock->ctx);
+			sslsock->ctx = NULL;
+			return FAILURE;
+		}
 	}
 
 #if OPENSSL_VERSION_NUMBER >= 0x0090806fL
